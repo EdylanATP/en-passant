@@ -22,7 +22,8 @@ createRoot(document.getElementById('root')!).render(
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
+    const swBase = import.meta.env.BASE_URL || '/';
+    navigator.serviceWorker.register(`${swBase}sw.js`).catch(() => {
       // The app still works without offline support.
     });
   });

@@ -49,7 +49,13 @@ bun run build
 bun run start
 ```
 
-`bun run build` checks the front-end types and writes the static site to `dist/`. `bun run start` serves the API and `dist/` on <http://127.0.0.1:4173> by default. Set `PORT`, `HOST` and `APP_URL` for your server.
+`bun run build` checks the front-end types and writes the static site to `dist/`. `bun run start` serves the API and `dist/` on <http://127.0.0.1:4173> by default. Set `PORT`, `HOST` and `APP_URL` for your server. The build uses relative asset paths, so the same `dist/` works at the site root and in a subfolder.
+
+## Deploy to GitHub Pages (static demo)
+
+Every push to `main` runs `.github/workflows/deploy-pages.yml`. The workflow tests and builds the front end, then publishes it at `https://<username>.github.io/en-passant/`.
+
+The GitHub Pages site is a static demo. Play, analysis, puzzles, training and offline mode work. Accounts, cloud sync and Pro billing need the Bun server, so they do not work there.
 
 ## Test and checks
 

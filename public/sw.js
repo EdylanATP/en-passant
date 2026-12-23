@@ -1,4 +1,9 @@
-const CACHE = 'enpassant-v6';
+const CACHE = 'enpassant-v7';
+
+// The service worker can sit at the root of a site or in a subfolder such as
+// /en-passant/ on GitHub Pages. Build every cached path from its own location.
+const BASE = new URL('./', self.location.href).pathname;
+const at = (path) => `${BASE}${path.replace(/^\//, '')}`;
 
 const PIECE_FILES = [
   'bB',
@@ -13,19 +18,21 @@ const PIECE_FILES = [
   'wP',
   'wQ',
   'wR',
-].map((name) => `/pieces/${name}.svg`);
-const ENGINE_FILES = ['/engine/stockfish.js', '/engine/stockfish.wasm'];
+].map((name) => `pieces/${name}.svg`);
+const ENGINE_FILES = ['engine/stockfish.js', 'engine/stockfish.wasm'];
+const FONT_FILES = ['fonts/fraunces.woff2', 'fonts/fraunces-italic.woff2', 'fonts/manrope.woff2'];
 const CORE = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/icons/icon.svg',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png',
+  '',
+  'index.html',
+  'manifest.webmanifest',
+  'icons/icon.svg',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  ...FONT_FILES,
   ...PIECE_FILES,
   ...ENGINE_FILES,
-];
+].map(at);
 
 async function cacheFiles(cache, urls) {
   // Cache each file on its own so one missing file cannot empty the offline cache.
@@ -44,12 +51,16 @@ async function precache() {
   // The built index.html points at hashed JS and CSS files. Read it and cache
   // those files too, so the app opens and plays without a network after the first visit.
   try {
-    const response = await fetch('/index.html', { cache: 'reload' });
+    const indexUrl = at('index.html');
+    const response = await fetch(indexUrl, { cache: 'reload' });
     if (response.ok) {
       const html = await response.clone().text();
-      await cache.put('/index.html', response);
-      const assets = [...new Set(html.match(/\/assets\/[A-Za-z0-9_.-]+\.(?:js|css)/g) || [])];
-      await cacheFiles(cache, assets);
+      await cache.put(indexUrl, response);
+      const assets = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g)]
+        .map((match) => new URL(match[1], self.location.href))
+        .filter((url) => url.origin === self.location.origin)
+        .map((url) => url.pathname);
+      await cacheFiles(cache, [...new Set(assets)]);
     }
   } catch {
     // Offline installs are a bonus. The app still works when online.
@@ -75,9 +86,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never intercept API calls, the service worker file itself, or billing routes.
+  // Never intercept API calls or the service worker file itself.
   // Subscription status, Stripe redirects and analytics must always hit the network.
-  if (url.pathname.startsWith('/api/') || url.pathname === '/sw.js') return;
+  if (url.pathname.startsWith('/api/') || url.pathname === at('sw.js')) return;
 
   // App pages: try the network first, fall back to the cached shell when offline.
   if (request.mode === 'navigate') {
@@ -86,11 +97,11 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put('/index.html', copy)).catch(() => undefined);
+            caches.open(CACHE).then((cache) => cache.put(at('index.html'), copy)).catch(() => undefined);
           }
           return response;
         })
-        .catch(() => caches.match('/index.html').then((cached) => cached || caches.match('/'))),
+        .catch(() => caches.match(at('index.html')).then((cached) => cached || caches.match(at('')))),
     );
     return;
   }

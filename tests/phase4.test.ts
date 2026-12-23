@@ -69,15 +69,26 @@ describe('security headers', () => {
 describe('launch files', () => {
   test('service worker skips API routes and bumps its cache', () => {
     const sw = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
-    expect(sw).toContain("enpassant-v6");
+    expect(sw).toContain("enpassant-v7");
     expect(sw).toContain("url.pathname.startsWith('/api/')");
-    expect(sw).toContain("url.pathname === '/sw.js'");
+    expect(sw).toContain("url.pathname === at('sw.js')");
     expect(sw).not.toContain('enpassant-v2');
     // Offline chess needs every piece image and the full engine.
-    expect(sw).toContain("/pieces/");
-    expect(sw).toContain("/engine/stockfish.js");
-    expect(sw).toContain("/engine/stockfish.wasm");
-    expect(sw).toContain("/icons/icon-maskable-512.png");
+    expect(sw).toContain('pieces/');
+    expect(sw).toContain('engine/stockfish.js');
+    expect(sw).toContain('engine/stockfish.wasm');
+    expect(sw).toContain('icons/icon-maskable-512.png');
+    // Paths must work in a subfolder, as on GitHub Pages.
+    expect(sw).toContain("new URL('./', self.location.href).pathname");
+  });
+
+  test('web manifest uses relative paths so it works in a subfolder', () => {
+    const manifest = JSON.parse(readFileSync(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8'));
+    expect(manifest.start_url).toBe('./');
+    expect(manifest.scope).toBe('./');
+    for (const icon of manifest.icons) {
+      expect(icon.src.startsWith('/')).toBe(false);
+    }
   });
 
   test('index.html has SEO, Open Graph and Twitter metadata', () => {

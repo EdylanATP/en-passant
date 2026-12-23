@@ -2,6 +2,9 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
+  // Relative asset paths work at the site root and in a subfolder such as
+  // /en-passant/ on GitHub Pages.
+  base: './',
   plugins: [react()],
   server: {
     host: '127.0.0.1',
