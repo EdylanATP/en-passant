@@ -1,0 +1,12 @@
+node_modules/
+dist/
+data/
+.env
+.env.*
+!.env.example
+*.log
+tests/.tmp/
+
+# Local tool and staging folders
+threads/
+.freebuff/
