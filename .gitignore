@@ -1,6 +1,7 @@
 node_modules/
 dist/
-data/
+# Local SQLite database. Do not ignore the source data in src/data/.
+/data/
 .env
 .env.*
 !.env.example
